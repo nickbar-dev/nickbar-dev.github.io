@@ -70,7 +70,27 @@ tbody tr:hover{background:#281736}
 td:last-child,th:last-child{text-align:right}
 tbody th{width:1%;white-space:nowrap;color:var(--violet);font-weight:750}
 .name strong{display:block}
-.name span{display:block;color:var(--muted);font-size:.86rem;margin-top:.13rem}
+.name .track-byline{display:block;color:var(--muted);font-size:.86rem;margin-top:.13rem}
+.list-track{display:flex;align-items:center;gap:clamp(.45rem,2vw,.85rem)}
+.list-track-text{min-width:0;overflow-wrap:anywhere}
+.list-cover{
+  flex:none;display:grid;place-items:center;width:clamp(2rem,7vw,2.75rem);aspect-ratio:1;
+  border:1px solid var(--line);border-radius:.55rem;background:linear-gradient(145deg,#614281,#281936);
+}
+.list-cover::before{content:"♪";grid-area:1/1;color:#d7b3ed;font-size:1.05rem}
+.list-cover a{grid-area:1/1;z-index:1;display:block;width:100%;height:100%;border-radius:inherit}
+.list-cover img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.list-cover:has(a)::before{content:none}
+.page-range{margin:.85rem 0 .6rem;text-align:center;color:var(--muted);font-size:.84rem}
+.pagination{display:flex;flex-wrap:wrap;justify-content:center;gap:.35rem}
+.pagination[hidden]{display:none}
+.pagination button{
+  min-width:44px;min-height:44px;padding:0 .45rem;border:1px solid var(--line);
+  border-radius:.65rem;background:#241733;color:var(--ink);font:inherit;cursor:pointer;
+}
+.pagination button[aria-current="page"]{background:#e9cafc;border-color:transparent;color:#231232;font-weight:750}
+.pagination button:not(:disabled):not([aria-current="page"]):hover{background:#3b2850}
+.pagination button:disabled{opacity:.45;cursor:default}
 footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:560px){.shell{width:calc(100% - 1.4rem)}.top{min-height:61px}.hero p{font-size:.96rem}.podium{gap:7px}.track{border-radius:13px 13px 4px 4px}.art{border-radius:8px}.step{min-height:calc(var(--height)*.86)}.step small{font-size:.64rem}.crown{width:51px;height:39px;top:-47px}}
@@ -199,6 +219,15 @@ html:has(.track-dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.track-card{transform:none;transition:none}}
 </style>
   <link rel="stylesheet" href="./assets/site-motion.css">
+  <style>
+    .hero .ranking-window {
+      display: inline-block; margin: .8rem 0 0; padding: .42rem .9rem;
+      border: 1px solid #d5aefb4d; border-radius: 2rem;
+      background: #221632; color: #f4dcff; font-size: .95rem; font-weight: 680;
+    }
+    .hero .ranking-period-note { margin-top: .65rem; font-size: .9rem; }
+    .hero .ranking-checked { margin-top: .25rem; font-size: .82rem; }
+  </style>
   <script src="./assets/site-motion.js" defer></script>
 </head>
 <body>
@@ -211,6 +240,11 @@ html:has(.track-dialog[open]){overflow:hidden}
   <div class="hero">
     <h1>Mais escutadas</h1>
     <p>As faixas mais tocadas por quem participa do ranking da comunidade NickBar.</p>
+    <p class="ranking-window">Últimos 30 dias</p>
+    <p class="ranking-period-note">A janela acompanha o tempo. Cada reprodução sai da contagem ao completar 30 dias.</p>
+    <p class="ranking-checked" id="ranking-checked" hidden>
+      Consulta em <time></time> (horário de Brasília)
+    </p>
   </div>
   <p class="ranking-status" role="status" id="result">Carregando ranking…</p>
   <section class="stage" hidden aria-label="Pódio">
@@ -219,11 +253,13 @@ html:has(.track-dialog[open]){overflow:hidden}
     <ul class="art-credits" aria-label="Créditos das capas" hidden></ul>
   </section>
   <section class="list" hidden aria-labelledby="list-title">
-    <h2 id="list-title">Do 4º lugar em diante</h2>
-    <table>
+    <h2 id="list-title" tabindex="-1">Do 4º lugar em diante</h2>
+    <table aria-labelledby="list-title">
       <thead><tr><th scope="col">Posição</th><th scope="col">Faixa</th><th scope="col">Reproduções</th></tr></thead>
       <tbody></tbody>
     </table>
+    <p class="page-range" id="page-range" role="status"></p>
+    <nav id="ranking-pagination" class="pagination" aria-label="Páginas do ranking" hidden></nav>
   </section>
   <section class="participate" aria-labelledby="participate-title">
     <div>
@@ -236,7 +272,7 @@ html:has(.track-dialog[open]){overflow:hidden}
 <footer class="foot">
   <span>NickBar · Mais escutadas</span>
   <nav class="footer-links" aria-label="Informações do projeto">
-        <a href="https://github.com/vnicolas-stack/NickBar/issues">Suporte</a>
+        <a href="https://github.com/nickbar-dev/NickBar/issues">Suporte</a>
         <a href="termos.html">Termos de uso</a>
         <a href="privacidade.html">Privacidade</a>
       </nav>
@@ -269,7 +305,16 @@ const list = document.querySelector('.list');
 const podium = document.querySelector('.podium');
 const credits = document.querySelector('.art-credits');
 const table = document.querySelector('tbody');
+const pageRange = document.querySelector('#page-range');
+const pagination = document.querySelector('#ranking-pagination');
+const rowsPerPage = 10;
+let remainingTracks = [];
+let currentPage = 1;
 const status = document.querySelector('#result');
+const checked = document.querySelector('#ranking-checked');
+const checkedAt = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo',
+});
 const dialog = document.querySelector('#track-dialog');
 const cardFrame = dialog.querySelector('.card-frame');
 const card = dialog.querySelector('.track-card');
@@ -305,12 +350,52 @@ function render(tracks) {
   podium.querySelectorAll('.card-trigger').forEach((button, index) => {
     button.addEventListener('click', () => openTrackCard(tracks[index], index + 1));
   });
-  table.innerHTML = tracks.slice(3).map((track, index) =>
-    `<tr style="--row-delay:${Math.min(index,8) * 35}ms"><th scope="row">${index+4}º</th><td class="name"><strong>${escapeHtml(track.title)}</strong><span>${escapeHtml(track.artist)}</span></td><td>${format.format(track.plays)}</td></tr>`
-  ).join('');
+  remainingTracks = tracks.slice(3);
   stage.hidden = tracks.length === 0;
-  list.hidden = tracks.length < 4;
+  list.hidden = remainingTracks.length === 0;
+  renderListPage(1);
 }
+
+function renderListPage(page) {
+  currentPage = page;
+  const offset = (page - 1) * rowsPerPage;
+  const tracks = remainingTracks.slice(offset, offset + rowsPerPage);
+  table.innerHTML = tracks.map((track, index) =>
+    `<tr style="--row-delay:${Math.min(index,8) * 35}ms">
+      <th scope="row">${offset + index + 4}º</th>
+      <td class="name"><div class="list-track">
+        <span class="list-cover" data-list-cover></span>
+        <div class="list-track-text"><strong>${escapeHtml(track.title)}</strong><span class="track-byline">${escapeHtml(track.artist)}</span></div>
+      </div></td><td>${format.format(track.plays)}</td>
+    </tr>`
+  ).join('');
+  pageRange.textContent = tracks.length ? `Posições ${offset + 4} a ${offset + tracks.length + 3}` : '';
+
+  const pageCount = Math.ceil(remainingTracks.length / rowsPerPage);
+  pagination.hidden = pageCount <= 1;
+  if (!pagination.hidden) {
+    const numbers = Array.from({ length: pageCount }, (_, index) => {
+      const number = index + 1;
+      const current = number === page ? ' aria-current="page"' : '';
+      return `<button type="button" data-page="${number}" aria-label="Página ${number}"${current}>${number}</button>`;
+    });
+    pagination.innerHTML = `<button type="button" data-page="${page - 1}" aria-label="Página anterior"${page === 1 ? ' disabled' : ''}>‹</button>
+      ${numbers.join('')}
+      <button type="button" data-page="${page + 1}" aria-label="Próxima página"${page === pageCount ? ' disabled' : ''}>›</button>`;
+  }
+  if (tracks.length) loadListCovers(tracks, table.querySelectorAll('[data-list-cover]'));
+}
+
+pagination.addEventListener('click', event => {
+  const button = event.target.closest('button[data-page]');
+  if (!button || button.disabled) return;
+  const page = Number(button.dataset.page);
+  if (page === currentPage) return;
+  renderListPage(page);
+  const title = list.querySelector('h2');
+  title.focus({ preventScroll: true });
+  title.scrollIntoView({ block: 'start' });
+});
 
 function syncCardArtwork(art) {
   const sparkles = document.createElement('span');
@@ -409,17 +494,22 @@ async function findCover(track) {
     }
     if (image) cover = { image, albumTitle, source: `https://www.theaudiodb.com/album/${albumId}` };
   }
-  if (coverCache.size >= 48) coverCache.delete(coverCache.keys().next().value);
+  if (coverCache.size >= 64) coverCache.delete(coverCache.keys().next().value);
   coverCache.set(key, cover);
   return cover;
 }
 
-function showCover(cover, art) {
+function loadCoverImage(cover, onLoad) {
   const image = new Image();
   image.alt = '';
   image.decoding = 'async';
   image.referrerPolicy = 'no-referrer';
-  image.addEventListener('load', () => {
+  image.addEventListener('load', () => onLoad(image), { once: true });
+  image.src = cover.image;
+}
+
+function showCover(cover, art) {
+  loadCoverImage(cover, image => {
     if (!art.isConnected) return;
     art.replaceChildren(image);
     art.classList.add('has-cover');
@@ -432,8 +522,29 @@ function showCover(cover, art) {
     credit.append('Capa de ', source, ' · TheAudioDB');
     credits.append(credit);
     credits.hidden = false;
-  }, { once: true });
-  image.src = cover.image;
+  });
+}
+
+async function loadListCovers(tracks, cells) {
+  for (const [index, track] of tracks.entries()) {
+    const cell = cells[index];
+    if (!cell.isConnected) return;
+    try {
+      const cover = await findCover(track);
+      if (!cover || !cell.isConnected) continue;
+      loadCoverImage(cover, image => {
+        if (!cell.isConnected) return;
+        const link = document.createElement('a');
+        link.href = cover.source;
+        link.title = `Capa de ${cover.albumTitle} · TheAudioDB`;
+        link.setAttribute('aria-label', link.title);
+        link.append(image);
+        cell.replaceChildren(link);
+      });
+    } catch (error) {
+      console.debug('NickBar: consulta de miniatura indisponível.', error.message);
+    }
+  }
 }
 
 async function showCatalogCover(track, art) {
@@ -475,6 +586,11 @@ async function loadRanking() {
       Number.isSafeInteger(track.plays) && track.plays > 0
     );
     render(tracks);
+    const now = new Date();
+    const timestamp = checked.querySelector('time');
+    timestamp.dateTime = now.toISOString();
+    timestamp.textContent = checkedAt.format(now);
+    checked.hidden = false;
     if (tracks.length === 0) {
       status.textContent = 'Ainda não há reproduções recentes no ranking.';
       return;

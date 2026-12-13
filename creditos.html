@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#130e1c">
-  <meta name="description" content="Conheça o LRCLIB e o Audius, os serviços que fornecem letras e música online no NickBar.">
+  <meta name="description" content="Conheça LRCLIB, Audius e SoundCloud, os serviços integrados às letras e à busca de músicas do NickBar.">
   <link rel="icon" type="image/png" href="./images/favicon.png">
   <title>Créditos e integrações · NickBar</title>
   <style>
@@ -42,7 +42,7 @@
     }
     p { color: var(--muted); line-height: 1.65; margin: 0; }
     header p { max-width: 37rem; font-size: clamp(1.04rem, 2vw, 1.22rem); }
-    .integrations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .integrations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
     .card {
       --tint: #f0c7ff;
       display: flex; flex-direction: column; min-width: 0;
@@ -50,6 +50,15 @@
       background: #1d1327; box-shadow: 0 1.3rem 2.9rem #09051068;
     }
     .card.audius { --tint: #e1d1ff; }
+    .card.soundcloud { --tint: #ffc3a6; }
+    .service-logo.soundcloud {
+      background: radial-gradient(ellipse at 50% 85%, #643626, #261a26 75%);
+      color: #ffdac7;
+      font-size: clamp(1.55rem, 4vw, 2.5rem);
+      font-weight: 700;
+      text-align: center;
+    }
+    .service-logo.soundcloud h2 { margin: 0; }
     .service-logo {
       display: grid;
       place-items: center;
@@ -111,7 +120,7 @@
   <main class="wrap">
     <header>
       <h1>Créditos e integrações</h1>
-      <p>Obrigado às equipes do LRCLIB e do Audius. Suas APIs ajudam o NickBar a buscar letras sincronizadas e a descobrir músicas.</p>
+      <p>O LRCLIB fornece letras sincronizadas. O Audius e o SoundCloud oferecem catálogos para descobrir e ouvir músicas online.</p>
     </header>
 
     <section class="integrations" data-reveal aria-label="Serviços integrados ao NickBar">
@@ -135,11 +144,23 @@
         </div>
         <div class="card-body">
           <h2 id="audius"><a href="https://audius.co/">Audius</a></h2>
-          <p>Fornece o catálogo da aba <strong>Descobrir</strong>. Você pode buscar faixas, ouvir pelo NickBar ou baixar as músicas que o artista disponibiliza para download público.</p>
+          <p>Fornece um dos catálogos da aba <strong>Descobrir</strong>. Você pode buscar faixas, ouvir pelo NickBar ou baixar as músicas que o artista disponibiliza para download público.</p>
           <ul class="links">
             <li><a href="https://audius.co/documents/ApiTerms.pdf">Termos da API do Audius</a></li>
             <li><a href="https://openaudiofoundation.org/open-music-license.pdf" lang="en">Open Music License</a></li>
             <li><a href="https://audius.co/legal/privacy-policy">Privacidade do Audius</a></li>
+          </ul>
+        </div>
+      </article>
+      <article class="card soundcloud" aria-labelledby="soundcloud">
+        <div class="service-logo soundcloud">
+          <h2 id="soundcloud"><a href="https://soundcloud.com/">SoundCloud</a></h2>
+        </div>
+        <div class="card-body">
+          <p>A integração usa a API do SoundCloud para pesquisar e ouvir as faixas disponíveis na aba <strong>Descobrir</strong>. O player mostra o nome de quem publicou a faixa e oferece um atalho para a página original.</p>
+          <ul class="links">
+            <li><a href="https://developers.soundcloud.com/docs/api/terms-of-use">Termos da API do SoundCloud</a></li>
+            <li><a href="https://soundcloud.com/pages/privacy">Privacidade do SoundCloud</a></li>
           </ul>
         </div>
       </article>
