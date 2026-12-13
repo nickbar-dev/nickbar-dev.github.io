@@ -341,10 +341,10 @@ function render(tracks) {
     return `<li value="${rank}" class="place" data-rank="${rank}" style="--height:${[133,108,91][position]}px;--delay:${position * 90}ms">
       ${rank === 1 ? '<div class="crown" aria-hidden="true"></div>' : ''}
       <div class="track"><span class="art" aria-hidden="true" data-art="${rank}" style="--a:${base};--b:${accent}"></span>
-      <h2>${escapeHtml(track.title)}</h2><p>${escapeHtml(track.artist)}</p></div>
+      <h2>${escapeHtml(track.displayTitle)}</h2><p>${escapeHtml(track.displayArtist)}</p></div>
       <div class="step"><span class="rank">${rank}º</span><b>${format.format(track.plays)}</b><small>${track.plays === 1 ? "reprodução" : "reproduções"}</small></div>
       <button type="button" class="card-trigger" aria-haspopup="dialog" aria-controls="track-dialog"
-        aria-label="Ver carta do ${rank}º lugar: ${escapeHtml(track.title)}"></button>
+        aria-label="Ver carta do ${rank}º lugar: ${escapeHtml(track.displayTitle)}"></button>
     </li>`;
   }).join('');
   podium.querySelectorAll('.card-trigger').forEach((button, index) => {
@@ -365,7 +365,7 @@ function renderListPage(page) {
       <th scope="row">${offset + index + 4}º</th>
       <td class="name"><div class="list-track">
         <span class="list-cover" data-list-cover></span>
-        <div class="list-track-text"><strong>${escapeHtml(track.title)}</strong><span class="track-byline">${escapeHtml(track.artist)}</span></div>
+        <div class="list-track-text"><strong>${escapeHtml(track.displayTitle)}</strong><span class="track-byline">${escapeHtml(track.displayArtist)}</span></div>
       </div></td><td>${format.format(track.plays)}</td>
     </tr>`
   ).join('');
@@ -406,8 +406,8 @@ function syncCardArtwork(art) {
 function openTrackCard(track, rank) {
   card.dataset.rank = String(rank);
   card.querySelector('.card-position').textContent = `${rank}º lugar`;
-  card.querySelector('#card-title').textContent = track.title;
-  card.querySelector('.card-artist').textContent = track.artist;
+  card.querySelector('#card-title').textContent = track.displayTitle;
+  card.querySelector('.card-artist').textContent = track.displayArtist;
   const unit = track.plays === 1 ? 'reprodução' : 'reproduções';
   card.querySelector('.card-plays').textContent = `${format.format(track.plays)} ${unit}`;
   syncCardArtwork(podium.querySelector(`[data-art="${rank}"]`));
@@ -464,19 +464,19 @@ function catalogImage(value) {
 async function catalogRequest(endpoint, parameters) {
   const url = new URL(endpoint, coverCatalog);
   url.search = new URLSearchParams(parameters);
-  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+  const response = await fetch(url, {
+    credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(4500),
+  });
   if (!response.ok) throw new Error('Catálogo indisponível');
   return response.json();
 }
 
-async function findCover(track) {
-  const targetTitle = coverMatchText(track.title);
-  const targetArtist = coverMatchText(track.artist);
-  if (!targetTitle || !targetArtist) return null;
-  const key = JSON.stringify([targetTitle, targetArtist]);
-  if (coverCache.has(key)) return coverCache.get(key);
+async function findAudioDbCover(track) {
+  const targetTitle = coverMatchText(track.displayTitle);
+  const targetArtist = coverMatchText(track.displayArtist);
+  if (!targetTitle || !targetArtist || targetTitle === targetArtist) return null;
 
-  const data = await catalogRequest('searchtrack.php', { s: track.artist, t: track.title });
+  const data = await catalogRequest('searchtrack.php', { s: track.displayArtist, t: track.displayTitle });
   const result = (Array.isArray(data?.track) ? data.track : []).find(item =>
     coverMatchText(item?.strTrack) === targetTitle && coverMatchText(item?.strArtist) === targetArtist
   );
@@ -484,7 +484,7 @@ async function findCover(track) {
   if (result && /^\d{1,14}$/.test(result.idAlbum ?? '')) {
     const albumId = String(result.idAlbum);
     let image = catalogImage(result.strAlbumThumb);
-    let albumTitle = typeof result.strAlbum === 'string' ? result.strAlbum : track.title;
+    let albumTitle = typeof result.strAlbum === 'string' ? result.strAlbum : track.displayTitle;
     if (!image) {
       const albums = await catalogRequest('album.php', { m: albumId });
       const album = (Array.isArray(albums?.album) ? albums.album : [])
@@ -492,68 +492,118 @@ async function findCover(track) {
       image = catalogImage(album?.strAlbumThumb);
       if (typeof album?.strAlbum === 'string') albumTitle = album.strAlbum;
     }
-    if (image) cover = { image, albumTitle, source: `https://www.theaudiodb.com/album/${albumId}` };
+    if (image) cover = { image, albumTitle, provider: 'TheAudioDB', source: `https://www.theaudiodb.com/album/${albumId}` };
   }
-  if (coverCache.size >= 64) coverCache.delete(coverCache.keys().next().value);
-  coverCache.set(key, cover);
   return cover;
 }
 
-function loadCoverImage(cover, onLoad) {
+async function musicBrainzCovers(track) {
+  const url = new URL('/api/ranking/cover', apiOrigin);
+  url.search = new URLSearchParams({ title: track.title, artist: track.artist });
+  const request = () => fetch(url, {
+    credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000),
+  });
+  let response = await request();
+  if (response.status === 503) {
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    response = await request();
+  }
+  if (response.status === 404) return [];
+  if (!response.ok) throw new Error('Catálogo indisponível');
+  const { candidates } = await response.json();
+  if (!Array.isArray(candidates)) return [];
+  return candidates.slice(0, 3).flatMap(({ type, id, title }) => {
+    if (!['release', 'release-group'].includes(type) ||
+        typeof id !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ||
+        typeof title !== 'string' || !title.trim()) return [];
+    return [{
+      image: `https://coverartarchive.org/${type}/${id}/front-250`,
+      source: `https://musicbrainz.org/${type}/${id}`,
+      albumTitle: title,
+      provider: 'Cover Art Archive',
+    }];
+  });
+}
+
+function loadCoverImage(cover) {
   const image = new Image();
   image.alt = '';
   image.decoding = 'async';
   image.referrerPolicy = 'no-referrer';
-  image.addEventListener('load', () => onLoad(image), { once: true });
-  image.src = cover.image;
+  return new Promise(resolve => {
+    const finish = result => {
+      clearTimeout(timeout);
+      image.onload = null;
+      image.onerror = null;
+      resolve(result);
+    };
+    const timeout = setTimeout(() => finish(null), 5500);
+    image.onload = () => finish(image);
+    image.onerror = () => finish(null);
+    image.src = cover.image;
+  });
 }
 
-function showCover(cover, art) {
-  loadCoverImage(cover, image => {
-    if (!art.isConnected) return;
-    art.replaceChildren(image);
-    art.classList.add('has-cover');
-    if (dialog.open && card.dataset.rank === art.dataset.art) syncCardArtwork(art);
+async function resolveCover(track) {
+  const audioDbCover = await findAudioDbCover(track).catch(() => null);
+  if (audioDbCover) {
+    const image = await loadCoverImage(audioDbCover);
+    if (image) return { cover: audioDbCover, image };
+  }
 
-    const credit = document.createElement('li');
-    const source = document.createElement('a');
-    source.href = cover.source;
-    source.textContent = cover.albumTitle;
-    credit.append('Capa de ', source, ' · TheAudioDB');
-    credits.append(credit);
-    credits.hidden = false;
-  });
+  // A repeated title is a common bad tag. Only a reviewed correction can supply its artist.
+  if (coverMatchText(track.displayTitle) === coverMatchText(track.displayArtist)) return null;
+  const candidates = await musicBrainzCovers(track);
+  for (const cover of candidates) {
+    const image = await loadCoverImage(cover);
+    if (image) return { cover, image };
+  }
+  return null;
+}
+
+function findCover(track) {
+  const key = JSON.stringify([track.title, track.artist]);
+  if (!coverCache.has(key)) {
+    coverCache.set(key, resolveCover(track).catch(error => {
+      coverCache.delete(key);
+      console.debug('NickBar: consulta de capa indisponível.', error.message);
+      return null;
+    }));
+  }
+  return coverCache.get(key);
 }
 
 async function loadListCovers(tracks, cells) {
   for (const [index, track] of tracks.entries()) {
     const cell = cells[index];
     if (!cell.isConnected) return;
-    try {
-      const cover = await findCover(track);
-      if (!cover || !cell.isConnected) continue;
-      loadCoverImage(cover, image => {
-        if (!cell.isConnected) return;
-        const link = document.createElement('a');
-        link.href = cover.source;
-        link.title = `Capa de ${cover.albumTitle} · TheAudioDB`;
-        link.setAttribute('aria-label', link.title);
-        link.append(image);
-        cell.replaceChildren(link);
-      });
-    } catch (error) {
-      console.debug('NickBar: consulta de miniatura indisponível.', error.message);
-    }
+    const result = await findCover(track);
+    if (!result || !cell.isConnected) continue;
+    const { cover, image } = result;
+    const link = document.createElement('a');
+    link.href = cover.source;
+    link.title = `Capa de ${cover.albumTitle} · ${cover.provider}`;
+    link.setAttribute('aria-label', link.title);
+    link.append(image.cloneNode());
+    cell.replaceChildren(link);
   }
 }
 
 async function showCatalogCover(track, art) {
-  try {
-    const cover = await findCover(track);
-    if (cover && art.isConnected) showCover(cover, art);
-  } catch (error) {
-    console.debug('NickBar: consulta de capa indisponível.', error.message);
-  }
+  const result = await findCover(track);
+  if (!result || !art.isConnected) return;
+  const { cover, image } = result;
+  art.replaceChildren(image.cloneNode());
+  art.classList.add('has-cover');
+  if (dialog.open && card.dataset.rank === art.dataset.art) syncCardArtwork(art);
+
+  const credit = document.createElement('li');
+  const source = document.createElement('a');
+  source.href = cover.source;
+  source.textContent = cover.albumTitle;
+  credit.append('Capa de ', source, ' · ', cover.provider);
+  credits.append(credit);
+  credits.hidden = false;
 }
 
 async function loadCovers(tracks) {
@@ -584,7 +634,11 @@ async function loadRanking() {
     const tracks = data.tracks.filter(track =>
       typeof track?.title === 'string' && typeof track.artist === 'string' &&
       Number.isSafeInteger(track.plays) && track.plays > 0
-    );
+    ).map(track => ({
+      ...track,
+      displayTitle: typeof track.displayTitle === 'string' ? track.displayTitle : track.title,
+      displayArtist: typeof track.displayArtist === 'string' ? track.displayArtist : track.artist,
+    }));
     render(tracks);
     const now = new Date();
     const timestamp = checked.querySelector('time');
@@ -597,7 +651,7 @@ async function loadRanking() {
     }
     loadCovers(tracks);
     status.classList.add('sr');
-    status.textContent = `Primeiro lugar: ${tracks[0].title}.`;
+    status.textContent = `Primeiro lugar: ${tracks[0].displayTitle}.`;
   } catch {
     status.textContent = 'Não foi possível carregar o ranking. Recarregue a página para tentar de novo.';
   }
