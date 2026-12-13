@@ -443,7 +443,7 @@ const coverCache = new Map();
 
 function coverMatchText(value) {
   return typeof value === 'string'
-    ? value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')
+    ? value.normalize('NFKD').toLowerCase().replace(/∞/g, ' infinity ').replace(/\p{M}/gu, '')
       .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
     : '';
 }
@@ -474,6 +474,7 @@ async function catalogRequest(endpoint, parameters) {
 async function findAudioDbCover(track) {
   const targetTitle = coverMatchText(track.displayTitle);
   const targetArtist = coverMatchText(track.displayArtist);
+  const targetAlbum = coverMatchText(track.album);
   if (!targetTitle || !targetArtist || targetTitle === targetArtist) return null;
 
   const data = await catalogRequest('searchtrack.php', { s: track.displayArtist, t: track.displayTitle });
@@ -484,15 +485,16 @@ async function findAudioDbCover(track) {
   if (result && /^\d{1,14}$/.test(result.idAlbum ?? '')) {
     const albumId = String(result.idAlbum);
     let image = catalogImage(result.strAlbumThumb);
-    let albumTitle = typeof result.strAlbum === 'string' ? result.strAlbum : track.displayTitle;
-    if (!image) {
+    let albumTitle = typeof result.strAlbum === 'string' ? result.strAlbum : '';
+    if (!image || (targetAlbum && !albumTitle)) {
       const albums = await catalogRequest('album.php', { m: albumId });
       const album = (Array.isArray(albums?.album) ? albums.album : [])
         .find(item => String(item?.idAlbum) === albumId);
-      image = catalogImage(album?.strAlbumThumb);
+      image = catalogImage(album?.strAlbumThumb) ?? image;
       if (typeof album?.strAlbum === 'string') albumTitle = album.strAlbum;
     }
-    if (image) cover = { image, albumTitle, provider: 'TheAudioDB', source: `https://www.theaudiodb.com/album/${albumId}` };
+    if (targetAlbum && coverMatchText(albumTitle) !== targetAlbum) return null;
+    if (image) cover = { image, albumTitle: albumTitle || track.displayTitle, provider: 'TheAudioDB', source: `https://www.theaudiodb.com/album/${albumId}` };
   }
   return cover;
 }
@@ -512,10 +514,19 @@ async function musicBrainzCovers(track) {
   if (!response.ok) throw new Error('Catálogo indisponível');
   const { candidates } = await response.json();
   if (!Array.isArray(candidates)) return [];
-  return candidates.slice(0, 3).flatMap(({ type, id, title }) => {
+  return candidates.slice(0, 3).flatMap(({ type, id, title, source }) => {
+    if (typeof title !== 'string' || !title.trim() || typeof id !== 'string') return [];
+    if (type === 'bandcamp' && /^\d{1,16}$/.test(id) &&
+        typeof source === 'string' && /^https:\/\/[a-z0-9-]+\.bandcamp\.com\/album\/[a-z0-9-]+$/.test(source)) {
+      return [{
+        image: `https://f4.bcbits.com/img/a${id}_7.jpg`,
+        source,
+        albumTitle: title,
+        provider: 'Bandcamp',
+      }];
+    }
     if (!['release', 'release-group'].includes(type) ||
-        typeof id !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ||
-        typeof title !== 'string' || !title.trim()) return [];
+        !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) return [];
     return [{
       image: `https://coverartarchive.org/${type}/${id}/front-250`,
       source: `https://musicbrainz.org/${type}/${id}`,
@@ -562,7 +573,7 @@ async function resolveCover(track) {
 }
 
 function findCover(track) {
-  const key = JSON.stringify([track.title, track.artist]);
+  const key = JSON.stringify([track.title, track.artist, track.album ?? null]);
   if (!coverCache.has(key)) {
     coverCache.set(key, resolveCover(track).catch(error => {
       coverCache.delete(key);
