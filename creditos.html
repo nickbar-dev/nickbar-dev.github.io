@@ -51,14 +51,6 @@
     }
     .card.audius { --tint: #e1d1ff; }
     .card.soundcloud { --tint: #ffc3a6; }
-    .service-logo.soundcloud {
-      background: radial-gradient(ellipse at 50% 85%, #643626, #261a26 75%);
-      color: #ffdac7;
-      font-size: clamp(1.55rem, 4vw, 2.5rem);
-      font-weight: 700;
-      text-align: center;
-    }
-    .service-logo.soundcloud h2 { margin: 0; }
     .service-logo {
       display: grid;
       place-items: center;
@@ -81,6 +73,12 @@
       background: linear-gradient(135deg, #faf4ff, #e3d5fb);
     }
     .service-logo.audius img {
+      width: min(100%, 23rem);
+    }
+    .service-logo.soundcloud {
+      background: radial-gradient(ellipse at 50% 85%, #643626, #261a26 75%);
+    }
+    .service-logo.soundcloud img {
       width: min(100%, 23rem);
     }
     .card-body { flex: 1; display: flex; flex-direction: column; padding: clamp(1.05rem, 4vw, 1.8rem); }
@@ -154,9 +152,10 @@
       </article>
       <article class="card soundcloud" aria-labelledby="soundcloud">
         <div class="service-logo soundcloud">
-          <h2 id="soundcloud"><a href="https://soundcloud.com/">SoundCloud</a></h2>
+          <img src="images/logo-soundcloud.webp" width="2048" height="232" alt="" decoding="async">
         </div>
         <div class="card-body">
+          <h2 id="soundcloud"><a href="https://soundcloud.com/">SoundCloud</a></h2>
           <p>A integração usa a API do SoundCloud para pesquisar e ouvir as faixas disponíveis na aba <strong>Descobrir</strong>. O player mostra o nome de quem publicou a faixa e oferece um atalho para a página original.</p>
           <ul class="links">
             <li><a href="https://developers.soundcloud.com/docs/api/terms-of-use">Termos da API do SoundCloud</a></li>
