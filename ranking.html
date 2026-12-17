@@ -16,10 +16,6 @@ a{color:inherit;text-decoration:none}
 button{font:inherit}
 a:focus-visible,button:focus-visible{outline:2px solid #f8d6ff;outline-offset:4px}
 .shell{width:min(1120px,calc(100% - 3rem));margin-inline:auto}
-.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:74px;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:.7rem;font-size:1.15rem;font-weight:850;letter-spacing:-.035em}
-.mark{display:block;flex:none;width:36px;height:36px;border-radius:11px;object-fit:cover}
-.status{font-size:.82rem;color:#e4cdf2;border:1px solid #dca7ff45;padding:.38rem .72rem;border-radius:100px;background:#1e102c99;white-space:nowrap}
 .hero{text-align:center;padding:clamp(2.5rem,6vw,4.6rem) 0 0;position:relative;isolation:isolate}
 .hero h1{font-size:clamp(2.4rem,7.6vw,5.5rem);letter-spacing:-.075em;line-height:.97;margin:0;color:#fff3ff;text-shadow:0 0 48px #d496ff58}
 .hero p{margin:.9rem 0 1.5rem;color:var(--muted)}
@@ -93,7 +89,7 @@ tbody th{width:1%;white-space:nowrap;color:var(--violet);font-weight:750}
 .pagination button:disabled{opacity:.45;cursor:default}
 footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:560px){.shell{width:calc(100% - 1.4rem)}.top{min-height:61px}.hero p{font-size:.96rem}.podium{gap:7px}.track{border-radius:13px 13px 4px 4px}.art{border-radius:8px}.step{min-height:calc(var(--height)*.86)}.step small{font-size:.64rem}.crown{width:51px;height:39px;top:-47px}}
+@media(max-width:560px){.shell{width:calc(100% - 1.4rem)}.hero p{font-size:.96rem}.podium{gap:7px}.track{border-radius:13px 13px 4px 4px}.art{border-radius:8px}.step{min-height:calc(var(--height)*.86)}.step small{font-size:.64rem}.crown{width:51px;height:39px;top:-47px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 .footer-links{display:flex;flex-wrap:wrap;gap:.55rem 1.15rem}.footer-links a{color:#edceff;text-underline-offset:.2em;text-decoration:underline}.footer-links a:hover{color:white}
 .foot{border-top:1px solid var(--line);padding-top:1rem;display:flex;flex-wrap:wrap;gap:.7rem 1.15rem;justify-content:space-between}
@@ -229,17 +225,26 @@ html:has(.track-dialog[open]){overflow:hidden}
     .hero .ranking-checked { margin-top: .25rem; font-size: .82rem; }
   </style>
   <script src="./assets/site-motion.js" defer></script>
+  <link rel="stylesheet" href="./assets/site-theme.css">
 </head>
-<body>
+<body class="page-ranking">
+  <nav class="landing-menu" aria-label="Navegação do NickBar">
+    <a class="landing-brand" href="./">
+      <img src="./images/nickbar-player.png" width="27" height="27" alt="">
+      NickBar
+    </a>
+    <div class="landing-menu-links">
+      <a href="./#capturas">Galeria</a>
+      <a href="./#recursos">Recursos</a>
+      <a href="ranking.html" aria-current="page">Ranking</a>
+      <a href="creditos.html">Créditos</a>
+    </div>
+  </nav>
 <div class="shell">
-<header class="top">
-  <a class="brand" href="https://nickbar-dev.github.io/"><img class="mark" src="./images/nickbar-player.png" width="36" height="36" alt="">NickBar</a>
-  <span class="status">Ranking global</span>
-</header>
 <main>
   <div class="hero">
     <h1>Mais escutadas</h1>
-    <p>As faixas mais tocadas por quem participa do ranking da comunidade NickBar.</p>
+    <p>As faixas mais tocadas por quem participa do ranking global da comunidade NickBar.</p>
     <p class="ranking-window">Últimos 30 dias</p>
     <p class="ranking-period-note">A janela acompanha o tempo. Cada reprodução sai da contagem ao completar 30 dias.</p>
     <p class="ranking-checked" id="ranking-checked" hidden>
@@ -269,10 +274,12 @@ html:has(.track-dialog[open]){overflow:hidden}
     <a href="./">Conhecer o NickBar</a>
   </section>
 </main>
-<footer class="foot">
+<footer class="foot nb-footer">
   <span>NickBar · Mais escutadas</span>
-  <nav class="footer-links" aria-label="Informações do projeto">
-        <a href="https://github.com/nickbar-dev/NickBar/issues">Suporte</a>
+      <nav class="footer-links" aria-label="Informações do projeto">
+        <a href="https://github.com/nickbar-dev/NickBar/issues">Suporte no GitHub</a>
+        <a href="https://discord.gg/uarXEFwGvX">Discord</a>
+        <a href="creditos.html">Créditos</a>
         <a href="termos.html">Termos de uso</a>
         <a href="privacidade.html">Privacidade</a>
       </nav>
@@ -353,6 +360,8 @@ function render(tracks) {
   remainingTracks = tracks.slice(3);
   stage.hidden = tracks.length === 0;
   list.hidden = remainingTracks.length === 0;
+  // Prioriza o pódio antes de enfileirar as capas da lista.
+  loadCovers(tracks);
   renderListPage(1);
 }
 
@@ -440,6 +449,51 @@ supportsTilt.addEventListener('change', resetCardTilt);
 // Chave pública de demonstração documentada pelo TheAudioDB.
 const coverCatalog = 'https://www.theaudiodb.com/api/v1/json/123/';
 const coverCache = new Map();
+const coverQueue = [];
+const maxCoverJobs = 3;
+let activeCoverJobs = 0;
+let catalogBlockedUntil = 0;
+let workerBlockedUntil = 0;
+const catalogRequests = [];
+
+function enqueueCover(task) {
+  return new Promise((resolve, reject) => {
+    coverQueue.push({ task, resolve, reject });
+    drainCoverQueue();
+  });
+}
+
+function drainCoverQueue() {
+  while (activeCoverJobs < maxCoverJobs && coverQueue.length) {
+    const { task, resolve, reject } = coverQueue.shift();
+    activeCoverJobs++;
+    Promise.resolve().then(task).then(resolve, reject).finally(() => {
+      activeCoverJobs--;
+      drainCoverQueue();
+    });
+  }
+}
+
+// AbortController funciona também em navegadores sem AbortSignal.timeout.
+async function timedFetch(url, timeout) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    return await fetch(url, {
+      credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function retryAfterMs(response, fallback) {
+  const header = response.headers.get('Retry-After');
+  const seconds = Number(header);
+  if (header && Number.isFinite(seconds) && seconds >= 0) return Math.max(fallback, seconds * 1000);
+  const date = Date.parse(header || '');
+  return Number.isFinite(date) ? Math.max(fallback, date - Date.now()) : fallback;
+}
 
 function coverMatchText(value) {
   return typeof value === 'string'
@@ -462,56 +516,64 @@ function catalogImage(value) {
 }
 
 async function catalogRequest(endpoint, parameters) {
+  const now = Date.now();
+  while (catalogRequests.length && catalogRequests[0] <= now - 60000) catalogRequests.shift();
+  // A chave pública permite 30 requisições/minuto. Não insistir após limite.
+  if (now < catalogBlockedUntil || catalogRequests.length >= 26) throw new Error('TheAudioDB: pausa temporária');
   const url = new URL(endpoint, coverCatalog);
   url.search = new URLSearchParams(parameters);
-  const response = await fetch(url, {
-    credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(4500),
-  });
-  if (!response.ok) throw new Error('Catálogo indisponível');
+  catalogRequests.push(now);
+  const response = await timedFetch(url, 6500);
+  if (response.status === 429) catalogBlockedUntil = Date.now() + retryAfterMs(response, 60000);
+  if (!response.ok) throw new Error(`TheAudioDB: HTTP ${response.status}`);
   return response.json();
 }
 
 async function findAudioDbCover(track) {
   const targetTitle = coverMatchText(track.displayTitle);
   const targetArtist = coverMatchText(track.displayArtist);
-  const targetAlbum = coverMatchText(track.album);
   if (!targetTitle || !targetArtist || targetTitle === targetArtist) return null;
 
   const data = await catalogRequest('searchtrack.php', { s: track.displayArtist, t: track.displayTitle });
-  const result = (Array.isArray(data?.track) ? data.track : []).find(item =>
-    coverMatchText(item?.strTrack) === targetTitle && coverMatchText(item?.strArtist) === targetArtist
+  const matches = (Array.isArray(data?.track) ? data.track : []).filter(item =>
+    coverMatchText(item?.strTrack) === targetTitle &&
+    [item?.strArtist, item?.strArtistAlternate].some(artist => coverMatchText(artist) === targetArtist) &&
+    /^\d{1,14}$/.test(item?.idAlbum ?? '')
   );
-  let cover = null;
-  if (result && /^\d{1,14}$/.test(result.idAlbum ?? '')) {
-    const albumId = String(result.idAlbum);
-    let image = catalogImage(result.strAlbumThumb);
-    let albumTitle = typeof result.strAlbum === 'string' ? result.strAlbum : '';
-    if (!image || (targetAlbum && !albumTitle)) {
-      const albums = await catalogRequest('album.php', { m: albumId });
-      const album = (Array.isArray(albums?.album) ? albums.album : [])
-        .find(item => String(item?.idAlbum) === albumId);
-      image = catalogImage(album?.strAlbumThumb) ?? image;
-      if (typeof album?.strAlbum === 'string') albumTitle = album.strAlbum;
-    }
-    if (targetAlbum && coverMatchText(albumTitle) !== targetAlbum) return null;
-    if (image) cover = { image, albumTitle: albumTitle || track.displayTitle, provider: 'TheAudioDB', source: `https://www.theaudiodb.com/album/${albumId}` };
+  const targetAlbum = coverMatchText(track.album);
+  // Priorize o álbum da tag local, sem descartar outra edição confirmada da faixa.
+  matches.sort((a, b) => Number(coverMatchText(b.strAlbum) === targetAlbum) -
+    Number(coverMatchText(a.strAlbum) === targetAlbum));
+  const result = matches[0];
+  if (!result) return null;
+  const albumId = String(result.idAlbum);
+  let image = catalogImage(result.strAlbumThumb);
+  let albumTitle = typeof result.strAlbum === 'string' ? result.strAlbum : '';
+  if (!image || !albumTitle) {
+    const albums = await catalogRequest('album.php', { m: albumId });
+    const album = (Array.isArray(albums?.album) ? albums.album : [])
+      .find(item => String(item?.idAlbum) === albumId);
+    image = catalogImage(album?.strAlbumThumb) ?? image;
+    if (typeof album?.strAlbum === 'string') albumTitle = album.strAlbum;
   }
-  return cover;
+  if (!image || !albumTitle) return null;
+  return {
+    image, albumTitle, provider: 'TheAudioDB', source: `https://www.theaudiodb.com/album/${albumId}`,
+    exactAlbum: !targetAlbum || coverMatchText(albumTitle) === targetAlbum,
+  };
 }
 
 async function musicBrainzCovers(track) {
   const url = new URL('/api/ranking/cover', apiOrigin);
   url.search = new URLSearchParams({ title: track.title, artist: track.artist });
-  const request = () => fetch(url, {
-    credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000),
-  });
-  let response = await request();
-  if (response.status === 503) {
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    response = await request();
+  if (Date.now() < workerBlockedUntil) return [];
+  const response = await timedFetch(url, 9000);
+  // Não insistir quando o servidor limita ou indisponibiliza as consultas.
+  if ([429, 503].includes(response.status)) {
+    workerBlockedUntil = Date.now() + retryAfterMs(response, response.status === 429 ? 60000 : 15000);
   }
   if (response.status === 404) return [];
-  if (!response.ok) throw new Error('Catálogo indisponível');
+  if (!response.ok) throw new Error(`API de capas: HTTP ${response.status}`);
   const { candidates } = await response.json();
   if (!Array.isArray(candidates)) return [];
   return candidates.slice(0, 3).flatMap(({ type, id, title, source }) => {
@@ -556,40 +618,56 @@ function loadCoverImage(cover) {
 }
 
 async function resolveCover(track) {
-  const audioDbCover = await findAudioDbCover(track).catch(() => null);
-  if (audioDbCover) {
+  // Não adivinhar o artista quando a tag contém o título repetido.
+  if (coverMatchText(track.displayTitle) === coverMatchText(track.displayArtist)) return null;
+  const audioDbCover = await findAudioDbCover(track).catch(error => {
+    console.debug('NickBar: TheAudioDB indisponível.', error.message);
+    return null;
+  });
+  if (audioDbCover?.exactAlbum) {
     const image = await loadCoverImage(audioDbCover);
     if (image) return { cover: audioDbCover, image };
   }
 
-  // A repeated title is a common bad tag. Only a reviewed correction can supply its artist.
-  if (coverMatchText(track.displayTitle) === coverMatchText(track.displayArtist)) return null;
-  const candidates = await musicBrainzCovers(track);
+  // Se a tag do álbum divergir, tente primeiro o catálogo de apoio. A falha
+  // desse serviço não deve invalidar uma capa da mesma faixa e artista.
+  const candidates = await musicBrainzCovers(track).catch(error => {
+    console.debug('NickBar: API de capas indisponível.', error.message);
+    return [];
+  });
   for (const cover of candidates) {
     const image = await loadCoverImage(cover);
     if (image) return { cover, image };
+  }
+  if (audioDbCover && !audioDbCover.exactAlbum) {
+    const image = await loadCoverImage(audioDbCover);
+    if (image) return { cover: audioDbCover, image };
   }
   return null;
 }
 
 function findCover(track) {
   const key = JSON.stringify([track.title, track.artist, track.album ?? null]);
-  if (!coverCache.has(key)) {
-    coverCache.set(key, resolveCover(track).catch(error => {
-      coverCache.delete(key);
-      console.debug('NickBar: consulta de capa indisponível.', error.message);
-      return null;
-    }));
-  }
-  return coverCache.get(key);
+  const existing = coverCache.get(key);
+  if (existing && (!existing.expires || Date.now() < existing.expires)) return existing.promise;
+  const entry = { expires: 0, promise: null };
+  entry.promise = enqueueCover(() => resolveCover(track)).catch(error => {
+    console.debug('NickBar: consulta de capa indisponível.', error.message);
+    return null;
+  }).then(result => {
+    if (!result) entry.expires = Date.now() + 120000;
+    return result;
+  });
+  coverCache.set(key, entry);
+  return entry.promise;
 }
 
 async function loadListCovers(tracks, cells) {
-  for (const [index, track] of tracks.entries()) {
+  await Promise.all(tracks.map(async (track, index) => {
     const cell = cells[index];
-    if (!cell.isConnected) return;
+    if (!cell?.isConnected) return;
     const result = await findCover(track);
-    if (!result || !cell.isConnected) continue;
+    if (!result || !cell.isConnected) return;
     const { cover, image } = result;
     const link = document.createElement('a');
     link.href = cover.source;
@@ -597,7 +675,7 @@ async function loadListCovers(tracks, cells) {
     link.setAttribute('aria-label', link.title);
     link.append(image.cloneNode());
     cell.replaceChildren(link);
-  }
+  }));
 }
 
 async function showCatalogCover(track, art) {
@@ -613,17 +691,17 @@ async function showCatalogCover(track, art) {
   source.href = cover.source;
   source.textContent = cover.albumTitle;
   credit.append('Capa de ', source, ' · ', cover.provider);
-  credits.append(credit);
+  credit.dataset.rank = art.dataset.art;
+  const nextCredit = Array.from(credits.children).find(item => Number(item.dataset.rank) > Number(credit.dataset.rank));
+  credits.insertBefore(credit, nextCredit || null);
   credits.hidden = false;
 }
 
 async function loadCovers(tracks) {
-  for (const [index, track] of tracks.slice(0, 3).entries()) {
+  await Promise.all(tracks.slice(0, 3).map((track, index) => {
     const art = podium.querySelector(`[data-art="${index + 1}"]`);
-    if (!art) continue;
-
-    await showCatalogCover(track, art);
-  }
+    if (art) return showCatalogCover(track, art);
+  }));
 }
 
 async function loadRanking() {
@@ -660,7 +738,6 @@ async function loadRanking() {
       status.textContent = 'Ainda não há reproduções recentes no ranking.';
       return;
     }
-    loadCovers(tracks);
     status.classList.add('sr');
     status.textContent = `Primeiro lugar: ${tracks[0].displayTitle}.`;
   } catch {

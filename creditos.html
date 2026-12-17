@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#130e1c">
-  <meta name="description" content="Conheça LRCLIB, Audius e SoundCloud, os serviços integrados às letras e à busca de músicas do NickBar.">
+  <meta name="description" content="Conheça as integrações de letras e descoberta de músicas do NickBar e a contribuição de Phy para o Estúdio.">
   <link rel="icon" type="image/png" href="./images/favicon.png">
   <title>Créditos e integrações · NickBar</title>
   <style>
@@ -24,17 +24,9 @@
         radial-gradient(ellipse at 10% 70%, #2c2148 0, transparent 37rem);
     }
     .wrap { width: min(66rem, calc(100% - 2.5rem)); margin-inline: auto; }
-    nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1.1rem; }
     a { color: #efd5ff; text-underline-offset: .2em; overflow-wrap: anywhere; }
     a:hover { color: #fff; }
     a:focus-visible { outline: 3px solid #e7c5ff; outline-offset: 4px; border-radius: .15rem; }
-    .site-nav { padding-block: 1rem; border-bottom: 1px solid var(--line); }
-    .brand {
-      display: inline-flex; align-items: center; gap: .65rem; margin-right: auto;
-      font-weight: 750; text-decoration: none; color: #fbf3ff;
-    }
-    .brand img { display: block; border-radius: .45rem; }
-    .site-nav [aria-current] { color: #fbf3ff; font-weight: 700; }
     header { padding-block: clamp(2.9rem, 9vw, 6.4rem) clamp(1.8rem, 5vw, 3.25rem); }
     h1 {
       font-size: clamp(2.4rem, 7.5vw, 5.7rem); line-height: .98; letter-spacing: -.065em;
@@ -51,6 +43,7 @@
     }
     .card.audius { --tint: #e1d1ff; }
     .card.soundcloud { --tint: #ffc3a6; }
+    .card.phy { --tint: #e1d1ff; }
     .service-logo {
       display: grid;
       place-items: center;
@@ -81,47 +74,91 @@
     .service-logo.soundcloud img {
       width: min(100%, 23rem);
     }
+    .service-logo.phy {
+      background: radial-gradient(ellipse at center, #645287, #29213d 90%);
+      padding: 0;
+    }
+    .service-logo.phy img {
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: calc(clamp(8.5rem, 20vw, 11.5rem) - 1px);
+      object-fit: contain;
+    }
+    .card.phy h2 { color: var(--tint); }
     .card-body { flex: 1; display: flex; flex-direction: column; padding: clamp(1.05rem, 4vw, 1.8rem); }
     h2 { font-size: clamp(1.65rem, 4vw, 2.5rem); line-height: 1.15; letter-spacing: -.04em; margin: 0 0 .55rem; }
     h2 a { color: var(--tint); text-decoration-thickness: .06em; text-decoration-color: #f0d7ff78; }
     h2 a:hover { text-decoration-color: currentColor; }
     .links { display: flex; flex-wrap: wrap; gap: .5rem; padding: 1.3rem 0 0; margin: auto 0 0; list-style: none; }
-    .links a {
+    .links a, .links button {
       display: inline-flex; align-items: center; min-height: 44px; padding: .65rem .8rem;
       border: 1px solid var(--line); border-radius: .65rem; text-decoration: none;
-      color: #f6e6ff; font-size: .9rem; font-weight: 650; line-height: 1.35;
+      color: #f6e6ff; font: inherit; font-size: .9rem; font-weight: 650; line-height: 1.35;
+      background: transparent;
       transition: background-color .16s, border-color .16s;
     }
-    .links a:hover { background: #ffffff11; border-color: var(--tint); }
+    .links button { cursor: pointer; }
+    .links a:hover, .links button:hover { background: #ffffff11; border-color: var(--tint); }
+    .links button:focus-visible, .banner-dialog button:focus-visible {
+      outline: 3px solid #e7c5ff; outline-offset: 4px;
+    }
+    .banner-dialog {
+      width: min(48rem, calc(100% - 2rem));
+      max-height: calc(100dvh - 2rem);
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 1.35rem;
+      background: #1d1327;
+      color: #fbf3ff;
+    }
+    .banner-dialog::backdrop { background: #090510d9; }
+    .banner-dialog form { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .8rem; }
+    .banner-dialog h2 { font-size: 1.5rem; margin: 0; }
+    .banner-dialog button {
+      font: inherit; color: inherit; background: #ffffff11; border: 1px solid var(--line);
+      border-radius: .65rem; min-height: 44px; padding: .55rem .9rem; cursor: pointer;
+    }
+    .banner-dialog img { display: block; width: 100%; height: auto; border-radius: .65rem; }
     footer { margin-top: clamp(2.2rem, 6vw, 4rem); padding-block: 1.25rem 2rem; border-top: 1px solid var(--line); }
+    @media (min-width: 840px) {
+      .card.phy { grid-column: 2; }
+    }
     @media (max-width: 680px) {
       .integrations { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 440px) {
       .wrap { width: calc(100% - 1.5rem); }
-      .site-nav { column-gap: .8rem; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .links a { transition: none; }
+      .links a, .links button { transition: none; }
     }
   </style>
   <link rel="stylesheet" href="./assets/site-motion.css">
   <script src="./assets/site-motion.js" defer></script>
+  <link rel="stylesheet" href="./assets/site-theme.css">
 </head>
-<body>
-  <nav class="site-nav wrap" aria-label="Navegação do NickBar">
-    <a class="brand" href="./"><img src="./images/nickbar-player.png" width="30" height="30" alt="">NickBar</a>
-    <a href="ranking.html">Ranking</a>
-    <a href="creditos.html" aria-current="page">Créditos</a>
+<body class="credits-page">
+  <nav class="landing-menu" aria-label="Navegação do NickBar">
+    <a class="landing-brand" href="./">
+      <img src="./images/nickbar-player.png" width="27" height="27" alt="">
+      NickBar
+    </a>
+    <div class="landing-menu-links">
+      <a href="./#capturas">Galeria</a>
+      <a href="./#recursos">Recursos</a>
+      <a href="ranking.html">Ranking</a>
+      <a href="creditos.html" aria-current="page">Créditos</a>
+    </div>
   </nav>
 
   <main class="wrap">
     <header>
       <h1>Créditos e integrações</h1>
-      <p>O LRCLIB fornece letras sincronizadas. O Audius e o SoundCloud oferecem catálogos para descobrir e ouvir músicas online.</p>
+      <p>O LRCLIB fornece letras sincronizadas. O Audius e o SoundCloud oferecem catálogos para descobrir e ouvir músicas online. A Phy contribuiu com a ferramenta que serviu de base para o Estúdio do NickBar.</p>
     </header>
 
-    <section class="integrations" data-reveal aria-label="Serviços integrados ao NickBar">
+    <section class="integrations" data-reveal aria-label="Colaborações e serviços integrados ao NickBar">
       <article class="card" aria-labelledby="lrclib">
         <div class="service-logo lrclib">
           <img src="images/logo-lrclib.webp" width="200" height="200" alt="" decoding="async">
@@ -163,15 +200,44 @@
           </ul>
         </div>
       </article>
+      <article class="card phy" aria-labelledby="phy">
+        <div class="service-logo phy">
+          <img src="images/banner-phy.webp" width="720" height="390" alt="Banner criado por Phy" decoding="async">
+        </div>
+        <div class="card-body">
+          <h2 id="phy">PHY</h2>
+          <p>Desenvolveu a ferramenta que serviu de base para a aba <strong>Estúdio</strong> do NickBar. Nela, você pode selecionar suas músicas, personalizar o áudio com os efeitos disponíveis e ouvir as alterações em tempo real.</p>
+          <ul class="links">
+            <li><button type="button" id="open-phy-banner" aria-haspopup="dialog">Ver banner</button></li>
+          </ul>
+        </div>
+      </article>
     </section>
+
+    <dialog class="banner-dialog" id="phy-banner-dialog" aria-labelledby="phy-banner-title">
+      <form method="dialog">
+        <h2 id="phy-banner-title">PHY</h2>
+        <button type="submit" autofocus>Fechar</button>
+      </form>
+      <img src="images/banner-phy.webp" width="720" height="390" alt="Banner criado por Phy">
+    </dialog>
   </main>
 
-  <footer class="wrap">
-    <nav aria-label="Informações do NickBar">
-      <a href="./">Início</a>
-      <a href="termos.html">Termos de uso do NickBar</a>
-      <a href="privacidade.html">Privacidade do NickBar</a>
-    </nav>
+  <footer class="nb-footer">
+      <nav class="footer-links" aria-label="Informações do projeto">
+        <a href="https://github.com/nickbar-dev/NickBar/issues">Suporte no GitHub</a>
+        <a href="https://discord.gg/uarXEFwGvX">Discord</a>
+        <a href="creditos.html" aria-current="page">Créditos</a>
+        <a href="termos.html">Termos de uso</a>
+        <a href="privacidade.html">Privacidade</a>
+      </nav>
   </footer>
+  <script>
+    const phyBannerDialog = document.getElementById('phy-banner-dialog');
+    document.getElementById('open-phy-banner').addEventListener('click', () => phyBannerDialog.showModal());
+    phyBannerDialog.addEventListener('click', event => {
+      if (event.target === phyBannerDialog) phyBannerDialog.close();
+    });
+  </script>
 </body>
 </html>
