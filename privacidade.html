@@ -17,6 +17,7 @@
       NickBar
     </a>
     <div class="landing-menu-links">
+      <a href="./#downloads">Downloads</a>
       <a href="./#capturas">Galeria</a>
       <a href="./#recursos">Recursos</a>
       <a href="ranking.html">Ranking</a>
@@ -27,10 +28,10 @@
     <header class="legal-header">
       <a class="nb-button nb-back" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>Voltar ao início</a>
       <h1 class="nb-page-title">Política de privacidade</h1>
-      <p>Atualizado em <time datetime="2026-12-17">17 de dezembro de 2026</time></p>
+      <p>Atualizado em <time datetime="2026-12-19">19 de dezembro de 2026</time></p>
     </header>
     <article class="legal-document">
-      <section><h2>Dados no dispositivo</h2><p>O NickBar acessa as pastas e os arquivos de áudio que você seleciona. A biblioteca, as playlists, as contagens de reprodução, as preferências e as edições locais de letras são armazenadas no aparelho.</p></section>
+      <section><h2>Dados no dispositivo</h2><p>No Android e no Windows, o NickBar acessa as pastas e os arquivos de áudio que você seleciona. A biblioteca, as playlists, as contagens de reprodução, as preferências e as edições locais de letras são armazenadas no dispositivo. No Windows, os dados locais ficam normalmente em <code>%LOCALAPPDATA%/NickBar/desktop</code> e nas preferências do aplicativo. O instalador e a versão portátil usam esses mesmos dados para o mesmo usuário do Windows.</p></section>
       <section>
         <h2>Estúdio, mixagem e reprodução local</h2>
         <p>O Estúdio utiliza os arquivos de áudio selecionados para aplicar efeitos, pré-visualizar alterações e exportar o resultado no dispositivo. A mixagem de playlists utiliza as faixas e os ajustes de transição escolhidos para personalizar a reprodução.</p>
@@ -43,32 +44,33 @@
       </section>
       <section>
         <h2>Descobrir músicas no Audius</h2>
-        <p>Quando você seleciona <strong>Audius</strong> em <strong>Descobrir</strong>, o app envia ao Audius o termo digitado e o nome do aplicativo. A consulta de detalhes, o carregamento de capas, a reprodução e o download fazem conexões ao Audius e aos servidores responsáveis pela mídia.</p>
+        <p>Quando você seleciona <strong>Audius</strong> em <strong>Descobrir</strong>, o app envia ao Audius o termo digitado e o nome do aplicativo. No Android, a consulta de detalhes, o carregamento de capas, a reprodução e o download fazem conexões ao Audius e aos servidores responsáveis pela mídia. No Windows, a busca consulta a API do Audius e os resultados podem ser abertos no navegador, sujeito à política do serviço.</p>
         <p>Saiba mais na <a href="https://audius.co/legal/privacy-policy">política de privacidade do Audius</a> e nos <a href="https://audius.co/documents/ApiTerms.pdf">termos da API do Audius</a>.</p>
-        <p>Os downloads concluídos são salvos na pasta compartilhada <code>Music/NickBar/</code> do aparelho. O recurso usa o catálogo público do Audius e funciona sem login nesse serviço.</p>
+        <p>No Android, os downloads concluídos são salvos na pasta compartilhada <code>Music/NickBar/</code> do aparelho. O recurso usa o catálogo público do Audius e funciona sem login nesse serviço.</p>
       </section>
       <section>
         <h2>Descobrir músicas no SoundCloud</h2>
-        <p>Quando você seleciona <strong>SoundCloud</strong> em <strong>Descobrir</strong>, o app envia o termo digitado ao serviço de catálogo do NickBar, hospedado no Cloudflare Workers, que encaminha a consulta ao SoundCloud. Ao tocar em <strong>Ouvir</strong>, o serviço consulta a disponibilidade da faixa usando o identificador dela.</p>
-        <p>O carregamento de capas e a reprodução podem conectar seu aparelho aos servidores de mídia do SoundCloud. A busca e a reprodução pública funcionam sem login no SoundCloud. Saiba mais na <a href="https://soundcloud.com/pages/privacy">política de privacidade do SoundCloud</a> e nos <a href="https://developers.soundcloud.com/docs/api/terms-of-use">termos da API</a>.</p>
+        <p>Quando você seleciona <strong>SoundCloud</strong> em <strong>Descobrir</strong>, o app envia o termo digitado ao serviço de catálogo do NickBar, hospedado no Cloudflare Workers, que encaminha a consulta ao SoundCloud. No Android, ao tocar em <strong>Ouvir</strong>, o serviço consulta a disponibilidade da faixa usando o identificador dela.</p>
+        <p>No Android, o carregamento de capas e a reprodução podem conectar seu aparelho aos servidores de mídia do SoundCloud. A busca e a reprodução pública no Android funcionam sem login no SoundCloud. No Windows, a busca usa o serviço de catálogo e o resultado pode abrir no navegador. Saiba mais na <a href="https://soundcloud.com/pages/privacy">política de privacidade do SoundCloud</a> e nos <a href="https://developers.soundcloud.com/docs/api/terms-of-use">termos da API</a>.</p>
       </section>
-      <section><h2>Discord Rich Presence</h2><p>Nas versões com integração ao Discord, o app pode compartilhar o título, o artista, o álbum, os tempos de reprodução e detalhes técnicos da faixa, como formato, taxa de amostragem e bitrate, para exibir a atividade no Discord. A visibilidade da atividade depende das configurações da sua conta no Discord.</p></section>
+      <section><h2>Discord Rich Presence</h2><p>Nas versões com integração ao Discord, o app pode compartilhar o título, o artista, o álbum, os tempos de reprodução e detalhes técnicos da faixa, como formato, taxa de amostragem e bitrate, para exibir a atividade no Discord. A visibilidade da atividade depende das configurações da sua conta no Discord. No Windows, quando a busca de capas para o Rich Presence está habilitada, o NickBar consulta catálogos como MusicBrainz e TheAudioDB com título, artista e álbum, quando disponível, e pode compartilhar o endereço da imagem encontrada com o Discord.</p></section>
       <section>
         <h2>Conta do NickBar e login com Discord</h2>
-        <p>Você pode usar a biblioteca local sem criar uma conta. Se escolher entrar com Discord, o Supabase Auth cria e gerencia a conta do NickBar usando os dados devolvidos pelo Discord, que podem incluir o identificador da conta, o nome de usuário, o nome de exibição, a foto de perfil e o e-mail associado. O app usa o nome, o usuário e a foto para mostrar qual conta está conectada. O token de renovação da sessão e os dados de perfil guardados pelo app ficam cifrados no aparelho, fora do backup.</p>
+        <p>Você pode usar a biblioteca local sem criar uma conta. Se escolher entrar com Discord, o Supabase Auth cria e gerencia a conta do NickBar usando os dados devolvidos pelo Discord, que podem incluir o identificador da conta, o nome de usuário, o nome de exibição, a foto de perfil e o e-mail associado. O app usa o nome, o usuário e a foto para mostrar qual conta está conectada. No Android, o token de renovação da sessão e os dados de perfil guardados pelo app ficam cifrados no aparelho, fora do backup. No Windows, a autorização abre o navegador e retorna ao aplicativo por uma conexão local no computador; os tokens da sessão são mantidos em memória durante a sessão. A foto de perfil pode ser carregada a partir do Discord.</p>
       </section>
       <section>
         <h2>Ranking de músicas</h2>
-        <p>A participação começa desativada. Ao ligar <strong>Participar do ranking</strong> em <strong>Configurações → Conta e ranking</strong>, o app envia o título, o artista, o álbum (quando disponível) e um identificador da escuta para a API do NickBar quando a reprodução atende ao critério de contagem e há conexão. O Cloudflare Workers valida a sessão e registra esses dados no Cloudflare D1 junto com o identificador interno da conta e o horário do registro. Os arquivos de áudio ficam no seu aparelho.</p>
+        <p>A participação começa desativada. No Android ou no Windows, ao entrar na conta e ligar <strong>Participar do ranking</strong>, o app envia o título, o artista, o álbum (quando disponível) e um identificador da escuta para a API do NickBar quando a reprodução atende ao critério de contagem e há conexão. O Cloudflare Workers valida a sessão e registra esses dados no Cloudflare D1 junto com o identificador interno da conta e o horário do registro. Os arquivos de áudio ficam no seu aparelho.</p>
         <p>A <a href="ranking.html">página pública do ranking</a> mostra o título, o artista e a contagem agregada das faixas nos últimos 30 dias. A API pública também pode disponibilizar o álbum para ajudar a escolher a capa. Ela pode ser consultada sem conta. Os registros podem continuar armazenados depois de saírem da janela consultada.</p>
         <p>Para buscar as capas do ranking, o navegador consulta o TheAudioDB com título e artista, e a API do ranking pode usar título, artista e álbum para consultar o MusicBrainz. O navegador carrega as imagens do catálogo correspondente, como o TheAudioDB, o Cover Art Archive ou o Bandcamp. A capa pode pertencer a outra edição confirmada da mesma faixa; o site informa a origem da imagem. Os serviços externos podem receber informações técnicas da conexão, como o endereço IP e dados do navegador.</p>
       </section>
-      <section><h2>Consulta de atualizações</h2><p>Nas versões com esse recurso, o app consulta a API do GitHub ao abrir e quando você pede uma verificação. O download do APK é iniciado quando você escolhe atualizar.</p></section>
-      <section><h2>Backups e remoção de dados</h2><p>O backup exportado é salvo onde você escolher. O Android pode incluir dados do app no backup do sistema, conforme suas configurações. Você pode limpar o armazenamento do NickBar nas configurações do Android para remover os dados locais do app. Para apagar cópias exportadas, exclua também os arquivos de backup no local em que os salvou.</p></section>
+      <section><h2>Comunicados do projeto</h2><p>Ao consultar os comunicados (Stories), o NickBar se conecta ao serviço de publicação do projeto para obter as informações e imagens disponíveis. O serviço e os provedores de mídia podem receber dados técnicos da conexão.</p></section>
+      <section><h2>Consulta de atualizações</h2><p>No Android, nas versões com esse recurso, o app consulta a API do GitHub ao abrir e quando você pede uma verificação. O download do APK é iniciado quando você escolhe atualizar. No Windows, consulte a release Desktop no GitHub; a verificação genérica pode apontar para a versão Android.</p></section>
+      <section><h2>Backups e remoção de dados</h2><p>No Android, o backup exportado é salvo onde você escolher. O Android pode incluir dados do app no backup do sistema, conforme suas configurações. Você pode limpar o armazenamento do NickBar nas configurações do Android para remover os dados locais do app. Para apagar cópias exportadas, exclua também os arquivos de backup no local em que os salvou. No Windows, remover apenas o executável ou a pasta portátil pode não remover os dados locais compartilhados. Para apagar esses dados, feche o NickBar e remova os dados e as preferências do aplicativo, preservando os arquivos de áudio e backups que quiser manter.</p></section>
       <section>
         <h2>Como controlar e excluir seus dados do ranking</h2>
         <p>Desligue <strong>Participar do ranking</strong> para interromper novos envios. Use <strong>Sair da conta</strong> para remover a sessão do aparelho. As escutas já registradas continuam no ranking até a exclusão da conta ou até ficarem fora do período consultado.</p>
-        <p>Para pedir a exclusão da conta e das escutas registradas, vá em <strong>Configurações → Conta e ranking → Excluir conta do NickBar</strong> e confirme. Ao concluir a exclusão, o serviço remove as escutas do D1 e a conta do NickBar no Supabase Auth. O D1 conserva um marcador com o identificador interno da conta excluída para impedir que envios em andamento recriem as escutas. A conta do Discord, os arquivos de áudio e o histórico local ficam preservados.</p>
+        <p>No Android, para pedir a exclusão da conta e das escutas registradas, vá em <strong>Configurações → Conta e ranking → Excluir conta do NickBar</strong> e confirme. Ao concluir a exclusão, o serviço remove as escutas do D1 e a conta do NickBar no Supabase Auth. O D1 conserva um marcador com o identificador interno da conta excluída para impedir que envios em andamento recriem as escutas. A conta do Discord, os arquivos de áudio e o histórico local ficam preservados. No Windows v0.1.0, a exclusão de conta não está disponível diretamente na interface; use a opção no Android, se disponível, ou solicite a exclusão pelo canal de privacidade abaixo.</p>
       </section>
       <section>
         <h2>Navegação no site</h2>

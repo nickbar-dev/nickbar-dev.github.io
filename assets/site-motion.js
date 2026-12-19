@@ -36,8 +36,9 @@
     document.addEventListener('nickbar-motion-change', stopRevealsIfNeeded);
   }
 
-  const gallery = document.querySelector('.showcase');
-  if (!gallery) return;
+  document.querySelectorAll('.showcase').forEach(initGallery);
+
+  function initGallery(gallery) {
 
   const viewport = gallery.querySelector('.showcase-viewport');
   const track = viewport.querySelector('.showcase-track');
@@ -51,7 +52,7 @@
   const rotation = controls.querySelector('.showcase-rotation');
   const steps = controls.querySelector('.showcase-steps');
   const viewer = gallery.querySelector('.showcase-dialog');
-  const viewerTitle = viewer?.querySelector('#showcase-dialog-title');
+  const viewerTitle = viewer?.querySelector('.showcase-dialog-header h3');
   const viewerImage = viewer?.querySelector('.showcase-dialog-media img');
   const labels = slides.map(slide => ({
     title: slide.querySelector('figcaption strong').textContent,
@@ -282,4 +283,5 @@
   scrollTo(1, false);
   showSlide(0);
   updatePauseButton();
+  }
 })();
